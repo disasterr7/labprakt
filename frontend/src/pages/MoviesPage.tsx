@@ -6,6 +6,9 @@ import type { Movie, MovieStatus } from '../types/movie'
 
 interface MoviesPageProps {
   movies: Movie[]
+  loading: boolean
+  loadError: string
+  onRetry: () => void
 }
 
 type FilterOption = 'all' | MovieStatus
@@ -17,7 +20,12 @@ const filterOptions: { value: FilterOption; label: string }[] = [
   { value: 'watched', label: 'Просмотрено' },
 ]
 
-export function MoviesPage({ movies }: MoviesPageProps) {
+export function MoviesPage({
+  movies,
+  loading,
+  loadError,
+  onRetry,
+}: MoviesPageProps) {
   const [statusFilter, setStatusFilter] = useState<FilterOption>('all')
   const { load: genresLoad } = useGenres()
   const genres = genresLoad.status === 'success' ? genresLoad.data : []
@@ -72,7 +80,24 @@ export function MoviesPage({ movies }: MoviesPageProps) {
         )}
       </div>
 
-      {movies.length === 0 ? (
+      {loading ? (
+        <div className="empty-placeholder" role="status">
+          <p>Загружаем вашу медиатеку…</p>
+        </div>
+      ) : loadError ? (
+        <div className="empty-placeholder" role="alert">
+          <h3>Не удалось загрузить данные</h3>
+          <p>{loadError}</p>
+          <button
+            type="button"
+            className="button-primary"
+            onClick={onRetry}
+            style={{ marginTop: '1rem' }}
+          >
+            Повторить
+          </button>
+        </div>
+      ) : movies.length === 0 ? (
         <div className="empty-placeholder">
           <h3>Каталог пуст</h3>
           <p>В вашей медиатеке пока нет ни одного фильма или сериала.</p>

@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useGenres } from '../hooks/useGenres'
 import type { Movie, MovieStatus } from '../types/movie'
 
 interface MovieDetailsPageProps {
   movies: Movie[]
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void>
 }
 
 const statusLabels: Record<MovieStatus, string> = {
@@ -16,6 +17,8 @@ const statusLabels: Record<MovieStatus, string> = {
 export function MovieDetailsPage({ movies, onDelete }: MovieDetailsPageProps) {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const movie = movies.find((item) => item.id === id)
 
   const { load: genresLoad } = useGenres()
@@ -36,13 +39,24 @@ export function MovieDetailsPage({ movies, onDelete }: MovieDetailsPageProps) {
     )
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
+    if (deleting) return
     const confirmed = window.confirm(
       `Вы действительно хотите удалить запись «${movie.title}» из медиатеки?`,
     )
-    if (confirmed) {
-      onDelete(movie.id)
+    if (!confirmed) return
+
+    try {
+      setDeleting(true)
+      setDeleteError('')
+      await onDelete(movie.id)
       navigate('/movies')
+    } catch (err: unknown) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Не удалось удалить запись.',
+      )
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -60,11 +74,18 @@ export function MovieDetailsPage({ movies, onDelete }: MovieDetailsPageProps) {
             type="button"
             className="button-danger btn-sm"
             onClick={handleDelete}
+            disabled={deleting}
           >
-            🗑 Удалить
+            {deleting ? 'Удаление…' : '🗑 Удалить'}
           </button>
         </div>
       </div>
+
+      {deleteError && (
+        <div role="alert" className="form-error-banner" style={{ marginBottom: '16px' }}>
+          ⚠️ {deleteError}
+        </div>
+      )}
 
       <header className="movie-details-header">
         <div className="header-status-row">

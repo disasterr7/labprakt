@@ -4,7 +4,7 @@ import type { MovieDraft, MoviePriority, MovieStatus, MovieType } from '../types
 
 interface MovieFormProps {
   initialValues: MovieDraft
-  onSave: (draft: MovieDraft) => void
+  onSave: (draft: MovieDraft) => Promise<void>
   onCancel: () => void
   submitButtonText?: string
 }
@@ -17,16 +17,18 @@ export function MovieForm({
 }: MovieFormProps) {
   const [draft, setDraft] = useState<MovieDraft>(() => ({ ...initialValues }))
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
   const { load, retry } = useGenres()
   const genres = load.status === 'success' ? load.data : []
   const selectedGenreExists = genres.some((genre) => genre.id === draft.genre)
-  const canSave = load.status === 'success' && selectedGenreExists
+  const canSave = load.status === 'success' && selectedGenreExists && !pending
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (pending) return
 
-    if (!canSave) {
+    if (!load || load.status !== 'success' || !selectedGenreExists) {
       setError('Дождитесь загрузки справочника и выберите доступный жанр.')
       return
     }
@@ -47,11 +49,20 @@ export function MovieForm({
       return
     }
 
-    setError(null)
-    onSave({
-      ...draft,
-      title: trimmedTitle,
-    })
+    try {
+      setPending(true)
+      setError(null)
+      await onSave({
+        ...draft,
+        title: trimmedTitle,
+      })
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Не удалось сохранить запись.',
+      )
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -296,9 +307,14 @@ export function MovieForm({
 
       <div className="form-actions">
         <button type="submit" className="button-primary" disabled={!canSave}>
-          {submitButtonText}
+          {pending ? 'Сохраняем…' : submitButtonText}
         </button>
-        <button type="button" className="button-secondary" onClick={onCancel}>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={onCancel}
+          disabled={pending}
+        >
           Отмена
         </button>
       </div>

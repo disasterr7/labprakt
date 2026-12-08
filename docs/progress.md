@@ -263,3 +263,27 @@
 ### 5. Идентификатор коммита ЛР 5
 - **Сообщение коммита**: `Lab 5: add Supabase schema and reference data`
 - **Команда для просмотра текущего коммита**: `git log -1 --oneline`
+
+---
+
+## Лабораторная работа №6: Авторизация и личные записи в Supabase
+
+### 1. Результат лабораторной работы
+- Создана миграция `supabase/migrations/202612080001_media_entries_owner_policies.sql`:
+  - Для `public.media_entries` задано `default auth.uid()` на столбце `owner_id`;
+  - Роль `anon` лишена всех прав на `media_entries`, роли `authenticated` выданы `select, insert, update, delete`;
+  - Созданы четыре отдельные RLS-политики владельца (`select`, `insert`, `update`, `delete`) с проверкой `(select auth.uid()) is not null and (select auth.uid()) = owner_id`.
+- Реализован хук `frontend/src/hooks/useAuth.ts` с состояниями `checking`, `guest`, `authenticated`, синхронной подпиской `onAuthStateChange` и начальным восстановлением сессии `getSession()`.
+- Создана страница `frontend/src/pages/AuthPage.tsx` (режимы «Вход» и «Регистрация», `emailRedirectTo: window.location.origin`, обработка сценария без сессии при включённом подтверждении email).
+- Создан компонент `frontend/src/components/RequireAuth.tsx` для защиты маршрутов `/movies`, `/movies/new`, `/movies/:id`, `/movies/:id/edit`. В `AppLayout.tsx` добавлен вывод email пользователя и кнопка выхода (`signOut({ scope: 'local' })`).
+- Создан сервис `frontend/src/services/movies.ts` с преобразованием `MovieRow` <-> `Movie` (`fromRow`, `toWrite`) и асинхронными операциями `getMovies`, `createMovie`, `updateMovie`, `deleteMovie`.
+- В `App.tsx` убран `initialMovies`; загрузка привязана к `session.user.id`, список очищается при выходе и смене пользователя. В `MovieForm.tsx` и `MovieDetailsPage.tsx` добавлены `pending` и обработка ошибок с сохранением черновика.
+
+### 2. Шаги ручной проверки (два аккаунта A и B)
+1. Вход / регистрация аккаунта A, создание записей, обновление страницы (данные сохраняются в БД).
+2. Редактирование и удаление записи, проверка выхода (`guest` перенаправляется на `/auth`, список очищен).
+3. Вход аккаунта B: список A не виден, попытки `select`/`update`/`delete`/`insert` с `owner_id` аккаунта A отклоняются RLS.
+4. Проверка ошибки входа (неверный пароль сохраняет `email`), потери сети при сохранении (черновик сохраняется) и двойного нажатия «Сохранить».
+
+### 3. Идентификатор коммита ЛР 6
+- **Сообщение коммита**: `Lab 6: add auth and persistent personal records`

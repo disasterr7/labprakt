@@ -155,7 +155,13 @@ npm run preview
 - [x] Сервис `frontend/src/services/genres.ts` переведен на чтение из Supabase через SDK (`.from('genres').select('id, name').order('name').abortSignal(signal)`) с сохранением runtime-валидации `parseGenres`.
 - [x] В `MovieForm.tsx` добавлена кнопка «🔄 Обновить справочник», позволяющая повторно запросить данные из БД без потери черновика.
 - [x] Основные записи фильмов временно остаются в памяти `App.tsx` до внедрения Supabase Auth в ЛР 6.
-- [x] Сборка `npm run build` проходит с 0 ошибок.
+### Лабораторная работа №6 (Авторизация и изоляция данных):
+- [x] Добавлена миграция `supabase/migrations/202612080001_media_entries_owner_policies.sql` со значением по умолчанию `owner_id = auth.uid()`, правами для `authenticated` и четырьмя отдельными RLS-политиками (`select`, `insert`, `update`, `delete`).
+- [x] Реализован хук `frontend/src/hooks/useAuth.ts` (состояния `checking`, `guest`, `authenticated`) с подпиской `onAuthStateChange` и восстановлением сессии `getSession()`.
+- [x] Добавлена страница входа и регистрации `frontend/src/pages/AuthPage.tsx` (подтверждение-aware `signUp`, `signInWithPassword`, сохранение `email` при ошибке).
+- [x] Добавлен компонент защиты маршрутов `frontend/src/components/RequireAuth.tsx` и кнопка выхода `signOut({ scope: 'local' })` в `AppLayout.tsx`.
+- [x] Создан сервис `frontend/src/services/movies.ts` с маппингом `MovieRow` <-> `Movie` и CRUD-операциями в `media_entries`.
+- [x] Личный список фильмов загружается из Supabase для текущего `session.user.id`, очищается при выходе и смене аккаунта, сохраняется после перезагрузки.
 
 ---
 

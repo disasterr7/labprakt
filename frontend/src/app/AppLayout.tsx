@@ -1,26 +1,77 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import type { AuthState } from '../hooks/useAuth'
+import { supabase } from '../lib/supabase'
 
-export function AppLayout() {
+interface AppLayoutProps {
+  auth: AuthState
+}
+
+export function AppLayout({ auth }: AppLayoutProps) {
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
+
+  const handleSignOut = async () => {
+    try {
+      setSigningOut(true)
+      setSignOutError('')
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) throw error
+    } catch (err: unknown) {
+      setSignOutError(
+        err instanceof Error ? err.message : 'Не удалось выйти из аккаунта.',
+      )
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <div className="app">
       <header className="app-header">
         <p className="app-title">Каталог фильмов и сериалов</p>
-        <nav aria-label="Основная навигация" className="app-nav">
-          <NavLink to="/movies" end className={({ isActive }) => (isActive ? 'active' : '')}>
-            Каталог
-          </NavLink>
-          <NavLink to="/movies/new" className={({ isActive }) => (isActive ? 'active' : '')}>
-            Добавить
-          </NavLink>
-        </nav>
+        <div className="app-header-right">
+          {auth.status === 'authenticated' && (
+            <nav aria-label="Основная навигация" className="app-nav">
+              <NavLink
+                to="/movies"
+                end
+                className={({ isActive }) => (isActive ? 'active' : '')}
+              >
+                Каталог
+              </NavLink>
+              <NavLink
+                to="/movies/new"
+                className={({ isActive }) => (isActive ? 'active' : '')}
+              >
+                Добавить
+              </NavLink>
+            </nav>
+          )}
+
+          {auth.status === 'authenticated' && (
+            <div className="user-session-bar">
+              <span className="user-email" title={auth.session.user.email ?? ''}>
+                {auth.session.user.email}
+              </span>
+              <button
+                type="button"
+                className="button-signout"
+                onClick={handleSignOut}
+                disabled={signingOut}
+              >
+                {signingOut ? 'Выход…' : 'Выйти'}
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
-      <div className="memory-banner" role="status">
-        <span className="memory-banner-icon">ℹ️</span>
-        <span className="memory-banner-text">
-          <strong>Внимание:</strong> Данные хранятся в оперативной памяти (React-состояние). При перезагрузке страницы (F5) список вернется к исходным данным.
-        </span>
-      </div>
+      {signOutError && (
+        <div role="alert" className="form-error-banner" style={{ marginBottom: '16px' }}>
+          {signOutError}
+        </div>
+      )}
 
       <main className="app-main">
         <Outlet />
