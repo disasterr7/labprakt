@@ -287,3 +287,26 @@
 
 ### 3. Идентификатор коммита ЛР 6
 - **Сообщение коммита**: `Lab 6: add auth and persistent personal records`
+
+---
+
+## Лабораторная работа №7: Фильтры, связи и завершение БД-сценария
+
+### 1. Результат лабораторной работы
+- Создана миграция `supabase/migrations/202612140001_media_filters_and_reviews.sql`:
+  - Зафиксировано поведение внешнего ключа `media_entries_genre_id_fkey` (`on update cascade on delete restrict`);
+  - Добавлены индексы `media_entries_owner_status_idx` и `media_entries_genre_id_idx`;
+  - Создана дочерняя таблица `public.media_reviews` (`on delete cascade` при удалении фильма, RLS включён, политика `insert` проверяет владельца как заметки, так и родительской записи в `media_entries` через `exists`).
+- В `frontend/src/services/movies.ts` добавлен тип `MovieFilters` (`query`, `status`, `genreId`) и `emptyMovieFilters`, расширен `movieColumns` вложенным выбором `genres(id, name)`, добавлен `getMovieById`, а `getMovies(filters)` выполняет серверную фильтрацию (`.ilike`, `.eq`).
+- Создан компонент `frontend/src/components/MovieFiltersForm.tsx` и обновлён `MoviesPage.tsx` (раздельные состояния: загрузка, ошибка, пустой каталог, отсутствие совпадений при активных фильтрах).
+- Создан сервис `frontend/src/services/reviews.ts` и добавлен блок личных заметок на `MovieDetailsPage.tsx` (добавление, список, удаление).
+
+### 2. Шаги ручной проверки
+1. Фильтрация по части названия, статусу, жанру и их сочетанию; сброс фильтров возвращает полный список.
+2. Потеря сети при сохранении формы или заметки сохраняет введённый текст и позволяет повторить отправку.
+3. Двойное нажатие «Сохранить» создаёт одну запись.
+4. Удаление фильма каскадно удаляет его заметки (`ON DELETE CASCADE`).
+5. Под аккаунтом B обращение к фильму или добавление заметки к `entry_id` аккаунта A отклоняется политиками RLS.
+
+### 3. Идентификатор коммита ЛР 7
+- **Сообщение коммита**: `Lab 7: complete database workflow and filters`

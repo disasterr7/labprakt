@@ -12,8 +12,10 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import {
   createMovie,
   deleteMovie,
+  emptyMovieFilters,
   getMovies,
   updateMovie,
+  type MovieFilters,
 } from './services/movies'
 import type { Movie, MovieDraft } from './types/movie'
 import './App.css'
@@ -23,29 +25,31 @@ export default function App() {
   const userId = auth.status === 'authenticated' ? auth.session.user.id : null
 
   const [movies, setMovies] = useState<Movie[]>([])
+  const [appliedFilters, setAppliedFilters] =
+    useState<MovieFilters>(emptyMovieFilters)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
 
-  const refreshMovies = useCallback(async () => {
-    const items = await getMovies()
+  const refreshMovies = useCallback(async (filters: MovieFilters) => {
+    const items = await getMovies(filters)
     setMovies(items)
   }, [])
 
   useEffect(() => {
     if (!userId) {
       setMovies([])
+      setAppliedFilters(emptyMovieFilters)
       setLoading(false)
       setLoadError('')
       return
     }
 
     let active = true
-    setMovies([])
     setLoading(true)
     setLoadError('')
 
-    getMovies()
+    getMovies(appliedFilters)
       .then((items) => {
         if (!active) return
         setMovies(items)
@@ -65,7 +69,19 @@ export default function App() {
     return () => {
       active = false
     }
-  }, [userId, reloadToken])
+  }, [userId, appliedFilters, reloadToken])
+
+  useEffect(() => {
+    setMovies([])
+  }, [userId])
+
+  const handleApplyFilters = (nextFilters: MovieFilters) => {
+    setAppliedFilters(nextFilters)
+  }
+
+  const handleResetFilters = () => {
+    setAppliedFilters(emptyMovieFilters)
+  }
 
   const handleRetryLoad = () => {
     setReloadToken((prev) => prev + 1)
@@ -73,18 +89,18 @@ export default function App() {
 
   const handleCreateMovie = async (draft: MovieDraft): Promise<string> => {
     const created = await createMovie(draft)
-    await refreshMovies()
+    await refreshMovies(appliedFilters)
     return created.id
   }
 
   const handleUpdateMovie = async (id: string, draft: MovieDraft) => {
     await updateMovie(id, draft)
-    await refreshMovies()
+    await refreshMovies(appliedFilters)
   }
 
   const handleDeleteMovie = async (id: string) => {
     await deleteMovie(id)
-    await refreshMovies()
+    await refreshMovies(appliedFilters)
   }
 
   return (
@@ -99,8 +115,11 @@ export default function App() {
             element={
               <MoviesPage
                 movies={movies}
+                filters={appliedFilters}
                 loading={loading}
                 loadError={loadError}
+                onApplyFilters={handleApplyFilters}
+                onResetFilters={handleResetFilters}
                 onRetry={handleRetryLoad}
               />
             }

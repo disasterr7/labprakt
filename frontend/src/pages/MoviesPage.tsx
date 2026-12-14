@@ -1,40 +1,32 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { MovieCard } from '../components/MovieCard'
-import { useGenres } from '../hooks/useGenres'
-import type { Movie, MovieStatus } from '../types/movie'
+import { MovieFiltersForm } from '../components/MovieFiltersForm'
+import type { MovieFilters } from '../services/movies'
+import type { Movie } from '../types/movie'
 
 interface MoviesPageProps {
   movies: Movie[]
+  filters: MovieFilters
   loading: boolean
   loadError: string
+  onApplyFilters: (filters: MovieFilters) => void
+  onResetFilters: () => void
   onRetry: () => void
 }
 
-type FilterOption = 'all' | MovieStatus
-
-const filterOptions: { value: FilterOption; label: string }[] = [
-  { value: 'all', label: 'Все' },
-  { value: 'planned', label: 'В планах' },
-  { value: 'watching', label: 'Смотрю' },
-  { value: 'watched', label: 'Просмотрено' },
-]
-
 export function MoviesPage({
   movies,
+  filters,
   loading,
   loadError,
+  onApplyFilters,
+  onResetFilters,
   onRetry,
 }: MoviesPageProps) {
-  const [statusFilter, setStatusFilter] = useState<FilterOption>('all')
-  const { load: genresLoad } = useGenres()
-  const genres = genresLoad.status === 'success' ? genresLoad.data : []
-  const genreMap = new Map(genres.map((g) => [g.id, g.name]))
-
-  const filteredMovies =
-    statusFilter === 'all'
-      ? movies
-      : movies.filter((movie) => movie.status === statusFilter)
+  const hasFilters =
+    filters.query !== '' ||
+    filters.status !== 'all' ||
+    filters.genreId !== 'all'
 
   return (
     <section className="page-section">
@@ -50,37 +42,13 @@ export function MoviesPage({
         </Link>
       </div>
 
-      <div className="filter-bar">
-        <span className="filter-label">Фильтр по статусу:</span>
-        <div className="filter-chips">
-          {filterOptions.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={`filter-chip ${statusFilter === opt.value ? 'active' : ''}`}
-              onClick={() => setStatusFilter(opt.value)}
-            >
-              {opt.label}
-              {opt.value !== 'all' && (
-                <span className="filter-count">
-                  ({movies.filter((m) => m.status === opt.value).length})
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-        {statusFilter !== 'all' && (
-          <button
-            type="button"
-            className="filter-reset-button"
-            onClick={() => setStatusFilter('all')}
-          >
-            Сбросить фильтр
-          </button>
-        )}
-      </div>
+      <MovieFiltersForm
+        value={filters}
+        pending={loading}
+        onApply={onApplyFilters}
+      />
 
-      {loading ? (
+      {loading && movies.length === 0 ? (
         <div className="empty-placeholder" role="status">
           <p>Загружаем вашу медиатеку…</p>
         </div>
@@ -97,34 +65,40 @@ export function MoviesPage({
             Повторить
           </button>
         </div>
-      ) : movies.length === 0 ? (
-        <div className="empty-placeholder">
-          <h3>Каталог пуст</h3>
-          <p>В вашей медиатеке пока нет ни одного фильма или сериала.</p>
-          <Link to="/movies/new" className="button-primary" style={{ marginTop: '1rem' }}>
-            + Добавить первый фильм
-          </Link>
-        </div>
-      ) : filteredMovies.length === 0 ? (
-        <div className="empty-placeholder">
-          <h3>Ничего не найдено</h3>
-          <p>Нет картин с выбранным статусом просмотра.</p>
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => setStatusFilter('all')}
-            style={{ marginTop: '1rem' }}
-          >
-            Показать все картины ({movies.length})
-          </button>
-        </div>
+      ) : !loading && movies.length === 0 ? (
+        hasFilters ? (
+          <div className="empty-placeholder">
+            <h3>Ничего не найдено</h3>
+            <p>По выбранным условиям фильтрации записей нет.</p>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={onResetFilters}
+              style={{ marginTop: '1rem' }}
+            >
+              Сбросить фильтры
+            </button>
+          </div>
+        ) : (
+          <div className="empty-placeholder">
+            <h3>Каталог пуст</h3>
+            <p>В вашей медиатеке пока нет ни одного фильма или сериала.</p>
+            <Link
+              to="/movies/new"
+              className="button-primary"
+              style={{ marginTop: '1rem' }}
+            >
+              + Добавить первый фильм
+            </Link>
+          </div>
+        )
       ) : (
-        <div className="movie-list">
-          {filteredMovies.map((movie) => (
+        <div className={`movie-list ${loading ? 'movie-list-pending' : ''}`}>
+          {movies.map((movie) => (
             <MovieCard
               key={movie.id}
               movie={movie}
-              genreName={genreMap.get(movie.genre)}
+              genreName={movie.genreName}
             />
           ))}
         </div>

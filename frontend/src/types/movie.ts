@@ -11,6 +11,7 @@ export type Movie = {
   description: string
   type: MovieType
   genre: string
+  genreName?: string
   releaseYear: number
   rating: number
   status: MovieStatus
@@ -19,4 +20,4 @@ export type Movie = {
   directorOrCreator: string
 }
 
-export type MovieDraft = Omit<Movie, 'id'>
+export type MovieDraft = Omit<Movie, 'id' | 'genreName'>

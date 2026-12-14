@@ -163,6 +163,13 @@ npm run preview
 - [x] Создан сервис `frontend/src/services/movies.ts` с маппингом `MovieRow` <-> `Movie` и CRUD-операциями в `media_entries`.
 - [x] Личный список фильмов загружается из Supabase для текущего `session.user.id`, очищается при выходе и смене аккаунта, сохраняется после перезагрузки.
 
+### Лабораторная работа №7 (Фильтры БД, связи и дочерние заметки):
+- [x] Добавлена миграция `supabase/migrations/202612140001_media_filters_and_reviews.sql` с уточнением FK `media_entries_genre_id_fkey` (`on update cascade on delete restrict`), индексами `media_entries_owner_status_idx`, `media_entries_genre_id_idx` и таблицей личных заметок `public.media_reviews` (`on delete cascade`, RLS-политика вставки с проверкой родителя через `exists`).
+- [x] В `frontend/src/services/movies.ts` добавлен вложенный `select` `genres(id, name)`, метод `getMovieById` и серверная фильтрация (`ilike` по названию, `eq` по `status` и `genre_id`).
+- [x] Добавлена панель фильтров `frontend/src/components/MovieFiltersForm.tsx` с локальным черновиком, применением по отправке формы и кнопкой сброса.
+- [x] В `MoviesPage.tsx` разделены пустые состояния (пустой каталог vs отсутствие совпадений по фильтрам) и состояние ошибки.
+- [x] В `MovieDetailsPage.tsx` и `frontend/src/services/reviews.ts` реализованы просмотр, добавление и удаление личных заметок к фильму (`media_reviews`).
+
 ---
 
 ## 8. Использование ИИ-ассистента
