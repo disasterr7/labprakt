@@ -9,6 +9,7 @@ import { MovieDetailsPage } from './pages/MovieDetailsPage'
 import { MoviesPage } from './pages/MoviesPage'
 import { NewMoviePage } from './pages/NewMoviePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { SummaryPage } from './pages/SummaryPage'
 import {
   createMovie,
   deleteMovie,
@@ -139,6 +140,10 @@ export default function App() {
             element={
               <EditMoviePage movies={movies} onUpdate={handleUpdateMovie} />
             }
+          />
+          <Route
+            path="summary"
+            element={<SummaryPage movies={movies} />}
           />
         </Route>
 

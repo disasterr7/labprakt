@@ -20,9 +20,10 @@
 ## 2. Стек технологий
 
 - **Фреймворк UI**: React 19
-- **Язык**: TypeScript 6
+- **Язык**: TypeScript 6 (frontend), TypeScript 7 (backend)
 - **Клиентская маршрутизация**: React Router 8 (`react-router`)
-- **База данных и Backend**: Supabase (PostgreSQL, Row Level Security)
+- **Backend API**: Node.js 24, Express 5, `cors` (отдельный пакет `backend`)
+- **База данных и Auth**: Supabase (PostgreSQL, Row Level Security)
 - **Клиентская библиотека БД**: `@supabase/supabase-js`
 - **Сборщик / Dev-сервер**: Vite 8
 - **Среда выполнения (Runtime)**: Node.js `24.21.0` (npm 12)
@@ -34,12 +35,18 @@
 
 - **Версия Node.js**: `24.21.0` (зафиксирована в файле `.node-version`).
 - **Менеджер пакетов**: `npm` (версия 10+ / 12+).
-- **Переменные окружения** (создайте `frontend/.env.local` по образцу `frontend/.env.example`):
+- **Переменные окружения frontend** (создайте `frontend/.env.local` по образцу `frontend/.env.example`):
   ```env
   VITE_SUPABASE_URL=https://your-project.supabase.co
   VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+  VITE_API_BASE_URL=http://localhost:3000
   ```
-  > ⚠️ **Безопасность**: Файл `.env.local` исключен из Git правилами `.gitignore`. Секретный ключ (`secret_key` / `service_role`) и пароль базы данных **никогда** не помещаются во frontend или публичные репозитории.
+- **Переменные окружения backend** (при необходимости скопируйте `backend/.env.example` в `backend/.env`):
+  ```env
+  PORT=3000
+  FRONTEND_ORIGIN=http://localhost:5173
+  ```
+  > ⚠️ **Безопасность**: Файлы `.env` и `.env.local` исключены из Git правилами `.gitignore`. Секретный ключ (`secret_key` / `service_role`) и пароль базы данных **никогда** не помещаются во frontend или публичные репозитории.
 
 ---
 
@@ -82,37 +89,53 @@
 | `/movies/:id` | Подробная карточка фильма по ID с кнопками редактирования и удаления | `<MovieDetailsPage />` |
 | `/movies/new` | Экран создания новой картины с сетевой формой | `<NewMoviePage />` |
 | `/movies/:id/edit` | Экран редактирования картины с предзаполненной сетевой формой | `<EditMoviePage />` |
+| `/summary` | Экран сводки каталога через собственный Node API (`POST /api/summary/movies`) | `<SummaryPage />` |
 | `/movies/missing` | Обработка отсутствующей записи по ID | `<MovieDetailsPage />` (сообщение «Фильм не найден») |
 | `*` (любой другой) | Страница ошибки 404 (неизвестный адрес) | `<NotFoundPage />` |
 
-*Все страницы отображаются внутри общего макета `<AppLayout />` со сквозной шапкой, навигацией и уведомлением о хранении данных в памяти.*
+*Все страницы отображаются внутри общего макета `<AppLayout />` со сквозной шапкой и навигацией.*
 
 ---
 
-## 6. Инструкция по установке и запуску
+## 6. Инструкция по установке и запуску (два процесса)
 
-Все команды выполняются из терминала.
+Для работы приложения с экраном сводки запускаются два отдельных процесса в разных терминалах: **backend** (порт `3000`) и **frontend** (порт `5173`).
 
-### 6.1. Запуск в режиме разработки (Dev)
+### 6.1. Запуск backend (Express API, порт 3000)
 
-Из корня репозитория:
+```bash
+cd backend
+npm ci
+npm run dev
+```
+Проверка готовности: откройте `http://localhost:3000/api/health` (ответ `{"status":"ok"}`).
+
+### 6.2. Запуск frontend (Vite + React, порт 5173)
+
 ```bash
 cd frontend
 npm ci
 npm run dev
 ```
-После запуска откройте в браузере локальный адрес (по умолчанию: `http://localhost:5173`).
+После запуска откройте в браузере `http://localhost:5173`.
 
-### 6.2. Проверка сборки (Production Build) и предпросмотр (Preview)
+### 6.3. Проверка сборки и тестов
 
-Перед фиксацией изменений или сдачей работы проверьте строгую компиляцию типов и сборку:
+Для **backend**:
+```bash
+cd backend
+npm run typecheck
+npm test
+npm run build
+npm run start
+```
+Для **frontend**:
 ```bash
 cd frontend
 npm run build
 npm run preview
 ```
-Команда `npm run build` выполняет проверку типов TypeScript (`tsc -b`) и оптимизированную сборку в каталог `frontend/dist`.  
-Команда `npm run preview` запускает локальный статический сервер для просмотра готовой сборки.
+Контракт HTTP API описан в файле [docs/api.md](docs/api.md).
 
 ---
 
@@ -169,6 +192,14 @@ npm run preview
 - [x] Добавлена панель фильтров `frontend/src/components/MovieFiltersForm.tsx` с локальным черновиком, применением по отправке формы и кнопкой сброса.
 - [x] В `MoviesPage.tsx` разделены пустые состояния (пустой каталог vs отсутствие совпадений по фильтрам) и состояние ошибки.
 - [x] В `MovieDetailsPage.tsx` и `frontend/src/services/reviews.ts` реализованы просмотр, добавление и удаление личных заметок к фильму (`media_reviews`).
+
+### Лабораторная работа №8 (Node API и экран сводки):
+- [x] Создан отдельный пакет `backend` (Node.js, TypeScript, Express, `cors`, `tsx`) с `backend/package-lock.json`, `backend/tsconfig.json` (ESM, `NodeNext`, `strict: true`) и `backend/.env.example`.
+- [x] Реализован сервер (`backend/src/app.ts`, `backend/src/index.ts`) с CORS для `FRONTEND_ORIGIN`, `express.json({ limit: '100kb' })`, маршрутами `GET /api/health` и `POST /api/summary/movies`, а также единым форматом ошибок `400`/`404`/`500` без stack trace.
+- [x] Вынесена чистая функция `calculateMovieSummary` и runtime-валидатор `parseSummaryBody` в `backend/src/summary.ts` (возвращает `total`, `watched`, `averageRating`).
+- [x] Добавлены модульные и HTTP-тесты в `backend/src/summary.test.ts` на `node:test` и `node:assert/strict`.
+- [x] В `frontend/src/services/summary.ts` и `frontend/src/pages/SummaryPage.tsx` подключён экран сводки (`/summary`) с состояниями `idle`, `pending`, `success` (с пометкой устаревания при изменении списка) и `error` при остановке backend.
+- [x] Подготовлена документация контракта API в `docs/api.md`.
 
 ---
 

@@ -310,3 +310,54 @@
 
 ### 3. Идентификатор коммита ЛР 7
 - **Сообщение коммита**: `Lab 7: complete database workflow and filters`
+
+---
+
+## Лабораторная работа №8: Node API и экран сводки
+
+### 1. Результат лабораторной работы
+- Создан отдельный пакет `backend` (Node.js, TypeScript, Express, `cors`):
+  - Конфигурация `backend/tsconfig.json` (`ES2022`, `NodeNext`, `strict: true`, сборка в `dist`);
+  - Скрипты в `backend/package.json`: `dev`, `typecheck`, `build`, `start`, `test`;
+  - Шаблон переменных окружения `backend/.env.example` (`PORT=3000`, `FRONTEND_ORIGIN=http://localhost:5173`).
+- Реализована чистая функция расчёта `calculateMovieSummary` и runtime-валидация `parseSummaryBody` в `backend/src/summary.ts` (показатели: `total`, `watched`, `averageRating`; ограничение массива до 500 элементов; проверка `status` и `rating` от 1 до 10).
+- Реализовано Express-приложение в `backend/src/app.ts` и точка входа `backend/src/index.ts`:
+  - `cors` для `FRONTEND_ORIGIN` (`GET`, `POST`, `Content-Type`);
+  - `express.json({ limit: '100kb' })`;
+  - `GET /api/health` -> `200 { "status": "ok" }`;
+  - `POST /api/summary/movies` -> `200 { "data": { total, watched, averageRating } }`, другой `:kind` -> `404`;
+  - Единый JSON-конверт ошибок для битого JSON (`400 INVALID_JSON`), ошибок валидации (`400 VALIDATION_ERROR`), неизвестных маршрутов (`404 NOT_FOUND`) и внутренних ошибок (`500 INTERNAL_ERROR` без stack trace).
+- Подключён frontend к API:
+  - Добавлена переменная `VITE_API_BASE_URL=http://localhost:3000` в `frontend/.env.example` и `frontend/.env.local`;
+  - Создан сервис `frontend/src/services/summary.ts` (`getMovieSummary`), отправляющий только `{ status, rating }`;
+  - Создан экран сводки `frontend/src/pages/SummaryPage.tsx` (маршрут `/summary`, ссылка в `AppLayout.tsx`) с тремя состояниями (ещё не рассчитывали, загрузка с блокировкой кнопки, результат/ошибка) и предупреждением при изменении списка после расчёта.
+- Добавлены тесты на `node:test` и `node:assert/strict` (`backend/src/summary.test.ts`), проверяющие чистую функцию, валидацию и реальные HTTP-запросы.
+- Описан контракт API в `docs/api.md`.
+
+### 2. Команды запуска двух процессов и проверки
+- **Терминал 1 (backend, порт `3000`):**
+  ```bash
+  cd backend
+  npm run dev
+  ```
+- **Терминал 2 (frontend, порт `5173`):**
+  ```bash
+  cd frontend
+  npm run dev
+  ```
+- **Проверки качества и тестов:**
+  ```bash
+  cd backend && npm run typecheck && npm test && npm run build
+  cd frontend && npm run build
+  ```
+
+### 3. Сценарий ручной проверки
+1. Открыть `http://localhost:3000/api/health` — получить `200 { "status": "ok" }`.
+2. Авторизоваться на `http://localhost:5173`, перейти в «Сводка» (`/summary`), нажать «Рассчитать» и проверить запрос `POST /api/summary/movies` во вкладке Network.
+3. Изменить или добавить фильм через CRUD (ЛР 7), вернуться на `/summary`, убедиться в предупреждении об устаревании и пересчитать сводку.
+4. Проверить пустой набор (`[]`), неверный JSON / неверные поля (`400`) и неизвестный маршрут (`404`).
+5. Остановить backend: на `/summary` отображается понятная ошибка о недоступности API, при этом CRUD в `/movies` через Supabase продолжает работать.
+
+### 4. Идентификатор коммита ЛР 8
+- **Сообщение коммита**: `Lab 8: add summary API`
+

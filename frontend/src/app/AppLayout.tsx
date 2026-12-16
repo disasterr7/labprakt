@@ -46,6 +46,12 @@ export function AppLayout({ auth }: AppLayoutProps) {
               >
                 Добавить
               </NavLink>
+              <NavLink
+                to="/summary"
+                className={({ isActive }) => (isActive ? 'active' : '')}
+              >
+                Сводка
+              </NavLink>
             </nav>
           )}
 
